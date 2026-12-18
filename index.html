@@ -83,7 +83,6 @@
     .guest-card.priority-1, .pool-card.priority-1, .picker-option.priority-1 { background: var(--priority-1); border-color: var(--priority-1-edge); }
     .guest-card.priority-2, .pool-card.priority-2, .picker-option.priority-2 { background: var(--priority-2); border-color: var(--priority-2-edge); }
     .guest-card.priority-3, .pool-card.priority-3, .picker-option.priority-3 { background: var(--priority-3); border-color: var(--priority-3-edge); }
-    .seat-role { font-size: clamp(7px, .72vw, 9px); line-height: 1.1; color: #887b67; white-space: nowrap; }
     .guest-name { font-size: clamp(10px, 1vw, 14px); line-height: 1.12; font-weight: 750; color: #3e403e; overflow-wrap: anywhere; }
     .guest-background { max-width: 100%; color: #77766f; font-size: clamp(7px, .7vw, 9px); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .empty-seat { width: clamp(54px, 5vw, 72px); height: auto; min-height: 0; aspect-ratio: 1 / 1; border-radius: 50%; border-style: dashed; border-color: #bdb7ac; background: rgba(255,255,255,.9); color: #9a958b; cursor: pointer; box-shadow: none; }
@@ -112,7 +111,6 @@
     .custom-color-control input { width: 36px; height: 34px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
     .guest-card.custom-card, .pool-card.custom-card, .picker-option.custom-card { background: var(--custom-card-color, #f5e1b8); border-color: var(--custom-card-color, #f5e1b8); }
     .guest-card.custom-card .guest-name, .pool-card.custom-card .guest-name, .picker-option.custom-card { color: var(--custom-card-text-color, #393b3a); }
-    .guest-card.custom-card .seat-role { color: var(--custom-card-text-color, #393b3a); }
     .guest-name.custom-card-label { font-size: clamp(8px, .88vw, 12px); line-height: 1.12; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
     .pool-grid {  display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 9px 6px; min-height: 44px; border-radius: 10px; transition: .16s ease; justify-items: center; }
     .pool-grid.is-over { background: #f1ece4; box-shadow: inset 0 0 0 2px #d5c4a6; }
@@ -170,7 +168,6 @@
       .guest-card, .empty-seat { height: auto; min-height: 0; aspect-ratio: 1 / 1; border-radius: 50%; }
       .guest-name { font-size: 10px; }
       .guest-background { font-size: 7px; }
-      .seat-role { font-size: 7px; }
       .disc-title { font-size: 14px; }
       .disc-subtitle { font-size: 8px; }
       .logic-strip { align-items: flex-start; }
@@ -497,12 +494,10 @@
       render();
       announce(`${table.title}已调整为 ${table.seats.length} 席；共 ${allGuests().length} 位嘉宾`);
     }
-    function seatedCardMarkup(guest, seatLabel) {
-      const visibleRole = ["主陪", "副陪"].includes(seatLabel) ? seatLabel : "";
+    function seatedCardMarkup(guest) {
       const nameClass = guest.isCustom ? " custom-card-label" : "";
       const background = escapeHtml(guest.background || "");
       return `<div class="guest-card ${guestClass(guest)}" ${customCardStyle(guest)} draggable="true" data-guest-id="${guest.id}" title="双击撤走">
-        ${visibleRole ? `<span class="seat-role">${visibleRole}</span>` : ""}
         <span class="guest-name${nameClass}">${guestTextMarkup(guest)}</span>
         ${background ? `<span class="guest-background" title="${background}">${background}</span>` : ""}
       </div>`;
@@ -532,8 +527,7 @@
         const guestId = assignments[table.id][index];
         const guest = guestId ? guestById.get(guestId) : null;
         const seatKey = `${table.id}:${index}`;
-        const visibleRole = ["主陪", "副陪"].includes(seat.label) ? seat.label : "";
-        const seatContent = guest ? seatedCardMarkup(guest, seat.label) : `<button class="empty-seat" type="button" aria-label="${table.title}${visibleRole ? ` ${visibleRole}` : ""}：点击加号选择嘉宾" data-empty-seat="${seatKey}"><span class="empty-mark">＋</span>${visibleRole ? `<span class="seat-role">${visibleRole}</span>` : ""}</button>${activeSeatKey === seatKey ? pickerMarkup(table.id, index) : ""}`;
+        const seatContent = guest ? seatedCardMarkup(guest) : `<button class="empty-seat" type="button" aria-label="${table.title}：点击加号选择嘉宾" data-empty-seat="${seatKey}"><span class="empty-mark">＋</span></button>${activeSeatKey === seatKey ? pickerMarkup(table.id, index) : ""}`;
         return `<div class="seat-slot${activeSeatKey === seatKey ? " is-picker-open" : ""}" data-seat="${seatKey}" style="left:${x}%;top:${y}%">${seatContent}</div>`;
       }).join("");
       const capacity = table.seats.length;
