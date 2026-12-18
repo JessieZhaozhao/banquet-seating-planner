@@ -59,8 +59,8 @@
     .table-heading h2 { margin: 0; font-size: clamp(15px, 1.6vw, 20px); letter-spacing: .1em; font-weight: 700; }
     .table-heading .count { color: var(--muted); font-size: clamp(9px, .9vw, 12px); white-space: nowrap; }
     .table-subheading { margin: 0 0 2px; color: #8a867e; font-size: clamp(9px, .95vw, 12px); white-space: nowrap; }
-    .table-layout { position: relative; width: 100%; aspect-ratio: 1.02 / 1; margin: 0 auto; isolation: isolate; }
-    .table-disc { position: absolute; z-index: -1; left: 50%; top: 50%; width: 52%; height: 52%; transform: translate(-50%, -50%); border-radius: 50%; border: 1.5px solid #d9d5cd; background: radial-gradient(circle at 42% 35%, #fff 0, #faf9f6 78%); box-shadow: inset 0 0 0 6px rgba(255,255,255,.48); display: flex; align-items: center; justify-content: center; flex-direction: column; }
+    .table-layout { position: relative; width: 100%; aspect-ratio: 1 / 1; margin: 0 auto; isolation: isolate; }
+    .table-disc { position: absolute; z-index: -1; left: 50%; top: 50%; width: 58%; height: 58%; transform: translate(-50%, -50%); border-radius: 50%; border: 1.5px solid #d9d5cd; background: radial-gradient(circle at 42% 35%, #fff 0, #faf9f6 78%); box-shadow: inset 0 0 0 6px rgba(255,255,255,.48); display: flex; align-items: center; justify-content: center; flex-direction: column; }
     .disc-title { color: #9a7843; font-size: clamp(16px, 2vw, 26px); letter-spacing: .12em; font-weight: 650; }
     .disc-subtitle { margin-top: 4px; color: #a39580; font-size: clamp(9px, .9vw, 12px); letter-spacing: .06em; }
     .side-panel .disc-title { color: #6e8490; }
@@ -73,7 +73,7 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
       transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
     }
-    .guest-card { cursor: grab; user-select: none; }
+    .guest-card { width: clamp(54px, 5vw, 72px); height: auto; min-height: 0; aspect-ratio: 1 / 1; border-radius: 50%; padding: 5px 4px; cursor: grab; user-select: none; }
     .guest-card:hover { z-index: 5; transform: translate(-50%, -52%); box-shadow: 0 7px 16px rgba(70,60,44,.15); }
     .guest-card:active { cursor: grabbing; }
     .guest-card.is-dragging { opacity: .4; }
@@ -83,7 +83,7 @@
     .seat-role { font-size: clamp(7px, .72vw, 9px); line-height: 1.1; color: #887b67; white-space: nowrap; }
     .guest-name { font-size: clamp(10px, 1vw, 14px); line-height: 1.12; font-weight: 750; color: #3e403e; overflow-wrap: anywhere; }
     .guest-background { max-width: 100%; color: #77766f; font-size: clamp(7px, .7vw, 9px); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .empty-seat { min-height: clamp(49px, 4.8vw, 64px); border-style: dashed; border-color: #bdb7ac; background: rgba(255,255,255,.9); color: #9a958b; cursor: pointer; box-shadow: none; }
+    .empty-seat { width: clamp(54px, 5vw, 72px); height: auto; min-height: 0; aspect-ratio: 1 / 1; border-radius: 50%; border-style: dashed; border-color: #bdb7ac; background: rgba(255,255,255,.9); color: #9a958b; cursor: pointer; box-shadow: none; }
     .empty-seat:hover, .seat-slot.is-over .empty-seat, .seat-slot.is-over .guest-card { border-color: #8d7856; box-shadow: 0 0 0 3px rgba(177,135,73,.17); }
     .empty-seat .empty-mark { font-size: clamp(17px, 1.7vw, 23px); line-height: 1; }
     .seat-picker { position: absolute; z-index: 20; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); width: clamp(130px, 15vw, 180px); max-height: 220px; overflow-y: auto; padding: 6px; border: 1px solid #ded5c6; border-radius: 11px; background: #fff; box-shadow: 0 10px 28px rgba(45,38,27,.18); }
@@ -102,14 +102,14 @@
     .pool-count { color: #9a7843; background: #f3ead9; border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 700; }
     .search-box { width: min(230px, 38%); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; background: #fff; outline: none; color: var(--ink); font-size: 12px; }
     .search-box:focus { border-color: #c4a870; box-shadow: 0 0 0 3px rgba(196,168,112,.15); }
-    .pool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 7px; min-height: 44px; border-radius: 10px; transition: .16s ease; }
+    .pool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 9px 6px; min-height: 44px; border-radius: 10px; transition: .16s ease; justify-items: center; }
     .pool-grid.is-over { background: #f1ece4; box-shadow: inset 0 0 0 2px #d5c4a6; }
-    .pool-card { min-width: 0; position: relative; border: 1px solid; border-radius: 9px; padding: 7px 9px; text-align: left; cursor: grab; user-select: none; display: flex; align-items: center; gap: 7px; transition: .16s ease; }
-    .pool-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(70,60,44,.1); }
+    .pool-card { width: clamp(76px, 7.4vw, 94px); aspect-ratio: 1 / 1; min-width: 0; position: relative; border: 1px solid; border-radius: 50%; padding: 9px 7px; text-align: center; cursor: grab; user-select: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: .16s ease; }
+    .pool-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(70,60,44,.1); }
     .pool-card.is-dragging { opacity: .4; }
-    .pool-card .guest-name { font-size: 12px; }
-    .pool-card .guest-background { font-size: 9px; }
-    .pool-card-text { min-width: 0; }
+    .pool-card .guest-name { font-size: clamp(11px, 1vw, 13px); }
+    .pool-card .guest-background { width: 100%; font-size: 9px; }
+    .pool-card-text { min-width: 0; width: 100%; }
     .pool-empty { grid-column: 1/-1; border: 1px dashed #d3cec5; padding: 12px; border-radius: 9px; color: #9a958b; text-align: center; font-size: 12px; }
     .toast { position: fixed; z-index: 50; left: 50%; bottom: 24px; transform: translate(-50%, 12px); padding: 10px 15px; color: #fff; background: rgba(45,45,42,.9); border-radius: 999px; font-size: 12px; opacity: 0; pointer-events: none; transition: .2s ease; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -125,9 +125,11 @@
       .logic-strip { gap: 7px 10px; padding: 9px; font-size: 10px; }
       .logic-item { gap: 5px; }
       .board { padding: 11px 5px 9px; border-radius: 13px; }
-      .tables-row { gap: 3px; }
-      .table-layout { aspect-ratio: 1 / 1.02; }
-      .guest-card, .empty-seat { width: clamp(48px, 7.7vw, 62px); min-height: clamp(43px, 6.6vw, 52px); border-radius: 8px; padding: 3px 2px; }
+      .board { overflow-x: auto; }
+      .tables-row { min-width: 690px; gap: 3px; }
+      .table-layout { aspect-ratio: 1 / 1; }
+      .guest-card, .empty-seat { width: clamp(40px, 5.5vw, 54px); min-height: clamp(38px, 5vw, 48px); border-radius: 8px; padding: 3px 2px; }
+      .guest-card, .empty-seat { height: auto; min-height: 0; aspect-ratio: 1 / 1; border-radius: 50%; }
       .seat-picker { width: 128px; max-height: 185px; }
       .picker-option { padding: 5px 6px; font-size: 11px; }
       .entryway { gap: 5px; }
@@ -150,6 +152,7 @@
       .table-subheading { font-size: 8px; }
       .tables-row { gap: 1px; }
       .guest-card, .empty-seat { width: clamp(43px, 13vw, 58px); min-height: 43px; }
+      .guest-card, .empty-seat { height: auto; min-height: 0; aspect-ratio: 1 / 1; border-radius: 50%; }
       .guest-name { font-size: 10px; }
       .guest-background { font-size: 7px; }
       .seat-role { font-size: 7px; }
@@ -194,8 +197,8 @@
     </header>
 
     <section class="summary-strip" aria-label="座次统计">
-      <span class="summary-pill">嘉宾 <strong id="total-count">36</strong> 位</span>
-      <span class="summary-pill">已安排 <strong id="assigned-count">36</strong> 位</span>
+      <span class="summary-pill">嘉宾 <strong id="total-count">35</strong> 位</span>
+      <span class="summary-pill">已安排 <strong id="assigned-count">35</strong> 位</span>
       <span class="summary-pill">未安排 <strong id="unassigned-count">0</strong> 位</span>
     </section>
 
@@ -229,13 +232,12 @@
 
   <script>
     const guests = [
-      { id: "lu-ying", name: "陆莹", background: "宋佳", priority: 1 },
+      { id: "lu-ying", name: "陆三土", background: "宋佳", priority: 1 },
       { id: "long-danni", name: "龙丹妮", background: "哇唧唧哇", priority: 1 },
       { id: "yu-xiaoxue", name: "于晓雪", background: "沈腾", priority: 1 },
       { id: "jia-shikai", name: "贾士凯", background: "孟子义", priority: 1 },
       { id: "yang-xiaopei", name: "杨晓培", background: "西嘻传媒", priority: 1 },
       { id: "zheng-binbiao", name: "郑斌彪", background: "蒋敦豪 / 魔力sir", priority: 1 },
-      { id: "chen-chunhui", name: "陈春会", background: "时代少年团", priority: 1 },
       { id: "liu-xiaohong", name: "刘晓红", background: "上海影视", priority: 1 },
       { id: "suwei", name: "苏威", background: "吴悠悠", priority: 2 },
       { id: "yu-han", name: "于晗", background: "于和伟", priority: 3 },
@@ -269,13 +271,12 @@
 
     const tables = [
       {
-        id: "main", title: "主桌", subtitle: "13 位", zone: "main-zone", panelClass: "main-panel",
+        id: "main", title: "主桌", subtitle: "12 位", zone: "main-zone", panelClass: "main-panel",
         seats: [
           { label: "主席", x: 38, y: 11, guestId: "suman" },
           { label: "副主席", x: 62, y: 11, guestId: "yu-xiaoxue" },
           { label: "左2", x: 86, y: 11, guestId: "yang-xiaopei" },
           { label: "左3", x: 86, y: 31, guestId: "jia-shikai" },
-          { label: "左4", x: 86, y: 50, guestId: "chen-chunhui" },
           { label: "左6", x: 86, y: 69, guestId: "li-jun" },
           { label: "左5", x: 86, y: 89, guestId: "lyu-shujuan" },
           { label: "副陪", x: 62, y: 89, guestId: "fang-fang" },
@@ -370,11 +371,11 @@
       for (const guest of guests) if (!seated.has(guest.id) && !poolOrder.includes(guest.id)) poolOrder.push(guest.id);
     }
     function seatedCardMarkup(guest, seatLabel) {
+      const visibleRole = ["主陪", "副陪"].includes(seatLabel) ? seatLabel : "";
       return `<div class="guest-card ${priorityClass(guest.priority)}" draggable="true" data-guest-id="${guest.id}" title="双击撤走">
-        ${seatLabel ? `<span class="seat-role">${seatLabel}</span>` : ""}
+        ${visibleRole ? `<span class="seat-role">${visibleRole}</span>` : ""}
         <span class="guest-name">${guest.name}</span>
         ${guest.background ? `<span class="guest-background" title="${guest.background}">${guest.background}</span>` : ""}
-        <span class="seat-role">双击撤走</span>
       </div>`;
     }
     function poolCardMarkup(guest) {
@@ -392,11 +393,17 @@
     function renderTable(table) {
       const assignedCount = assignments[table.id].filter(Boolean).length;
       const seatNodes = table.seats.map((seat, index) => {
+        const angle = -90 + (index * 360 / table.seats.length);
+        const radians = angle * Math.PI / 180;
+        const radius = 40;
+        const x = 50 + Math.cos(radians) * radius;
+        const y = 50 + Math.sin(radians) * radius;
         const guestId = assignments[table.id][index];
         const guest = guestId ? guestById.get(guestId) : null;
         const seatKey = `${table.id}:${index}`;
-        const seatContent = guest ? seatedCardMarkup(guest, seat.label) : `<button class="empty-seat" type="button" aria-label="${table.title}${seat.label ? ` ${seat.label}` : ""}：点击加号选择嘉宾" data-empty-seat="${seatKey}"><span class="empty-mark">＋</span><span class="seat-role">${seat.label || "空座"}</span></button>${activeSeatKey === seatKey ? pickerMarkup(table.id, index) : ""}`;
-        return `<div class="seat-slot${activeSeatKey === seatKey ? " is-picker-open" : ""}" data-seat="${seatKey}" style="left:${seat.x}%;top:${seat.y}%">${seatContent}</div>`;
+        const visibleRole = ["主陪", "副陪"].includes(seat.label) ? seat.label : "";
+        const seatContent = guest ? seatedCardMarkup(guest, seat.label) : `<button class="empty-seat" type="button" aria-label="${table.title}${visibleRole ? ` ${visibleRole}` : ""}：点击加号选择嘉宾" data-empty-seat="${seatKey}"><span class="empty-mark">＋</span>${visibleRole ? `<span class="seat-role">${visibleRole}</span>` : ""}</button>${activeSeatKey === seatKey ? pickerMarkup(table.id, index) : ""}`;
+        return `<div class="seat-slot${activeSeatKey === seatKey ? " is-picker-open" : ""}" data-seat="${seatKey}" style="left:${x}%;top:${y}%">${seatContent}</div>`;
       }).join("");
       return `<section class="table-panel ${table.panelClass}" aria-label="${table.title}座位">
         <div class="table-heading"><h2>${table.title}</h2><span class="count">${assignedCount} / ${table.seats.length}</span></div>
@@ -512,7 +519,7 @@
       activeSeatKey = null;
       saveState();
       render();
-      announce("已清空所有座位，36 位嘉宾已移至备选区");
+      announce(`已清空所有座位，${guests.length} 位嘉宾已移至备选区`);
     });
     document.getElementById("restore-default").addEventListener("click", () => {
       assignments = structuredClone(defaultAssignments);
