@@ -105,7 +105,16 @@
     .pool-count { color: #9a7843; background: #f3ead9; border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 700; }
     .search-box { width: min(230px, 38%); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; background: #fff; outline: none; color: var(--ink); font-size: 12px; }
     .search-box:focus { border-color: #c4a870; box-shadow: 0 0 0 3px rgba(196,168,112,.15); }
-    .pool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 9px 6px; min-height: 44px; border-radius: 10px; transition: .16s ease; justify-items: center; }
+    .custom-card-form { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+    .custom-card-text-input { flex: 1 1 210px; min-width: 150px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; outline: none; background: #fff; color: var(--ink); font-size: 12px; }
+    .custom-card-text-input:focus { border-color: #c4a870; box-shadow: 0 0 0 3px rgba(196,168,112,.15); }
+    .custom-color-control { display: inline-flex; align-items: center; gap: 6px; color: #686258; font-size: 12px; white-space: nowrap; }
+    .custom-color-control input { width: 36px; height: 34px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+    .guest-card.custom-card, .pool-card.custom-card, .picker-option.custom-card { background: var(--custom-card-color, #f5e1b8); border-color: var(--custom-card-color, #f5e1b8); }
+    .guest-card.custom-card .guest-name, .pool-card.custom-card .guest-name, .picker-option.custom-card { color: var(--custom-card-text-color, #393b3a); }
+    .guest-card.custom-card .seat-role { color: var(--custom-card-text-color, #393b3a); }
+    .guest-name.custom-card-label { font-size: clamp(8px, .88vw, 12px); line-height: 1.12; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+    .pool-grid {  display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 9px 6px; min-height: 44px; border-radius: 10px; transition: .16s ease; justify-items: center; }
     .pool-grid.is-over { background: #f1ece4; box-shadow: inset 0 0 0 2px #d5c4a6; }
     .pool-card { width: clamp(76px, 7.4vw, 94px); aspect-ratio: 1 / 1; min-width: 0; position: relative; border: 1px solid; border-radius: 50%; padding: 9px 7px; text-align: center; cursor: grab; user-select: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: .16s ease; }
     .pool-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(70,60,44,.1); }
@@ -230,6 +239,13 @@
         </div>
         <input class="search-box" id="guest-search" type="search" placeholder="搜索姓名或背景" aria-label="搜索姓名或背景">
       </div>
+      <form class="custom-card-form" id="custom-card-form" aria-label="创建自定义名片">
+        <input class="custom-card-text-input" id="custom-card-text" type="text" maxlength="24" placeholder="输入自定义名片文本（最多24字）" aria-label="自定义名片文本" required>
+        <label class="custom-color-control" for="custom-card-color">颜色
+          <input id="custom-card-color" type="color" value="#f5e1b8" aria-label="自定义名片颜色">
+        </label>
+        <button class="action-btn" type="submit">添加名片</button>
+      </form>
       <div class="pool-grid" id="pool-grid" aria-live="polite"></div>
     </section>
   </main>
@@ -327,6 +343,7 @@
       }
     ];
 
+    const customGuests = [];
     const guestById = new Map(guests.map(guest => [guest.id, guest]));
     const defaultSeats = Object.fromEntries(tables.map(table => [table.id, structuredClone(table.seats)]));
     const defaultAssignments = Object.fromEntries(tables.map(table => [table.id, table.seats.map(seat => seat.guestId)]));
@@ -341,6 +358,22 @@
     let toastTimer = null;
 
     function priorityClass(priority) { return `priority-${priority}`; }
+    function allGuests() { return [...guests, ...customGuests]; }
+    function guestClass(guest) { return guest.isCustom ? "custom-card" : priorityClass(guest.priority); }
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[character]);
+    }
+    function customCardStyle(guest) {
+      if (!guest.isCustom) return "";
+      const color = /^#[0-9a-f]{6}$/i.test(guest.color) ? guest.color : "#f5e1b8";
+      const channels = color.slice(1).match(/.{2}/g).map(value => parseInt(value, 16));
+      const brightness = (channels[0] * 299 + channels[1] * 587 + channels[2] * 114) / 1000;
+      const textColor = brightness > 150 ? "#393b3a" : "#ffffff";
+      return `style="--custom-card-color:${color};--custom-card-text-color:${textColor}"`;
+    }
+    function guestTextMarkup(guest) {
+      return escapeHtml(guest.name);
+    }
     function assignedSeat(guestId) {
       for (const table of tables) {
         const index = assignments[table.id].indexOf(guestId);
@@ -358,13 +391,27 @@
     function saveState() {
       try {
         const seatLabels = Object.fromEntries(tables.map(table => [table.id, table.seats.map(seat => seat.label || "")]));
-        localStorage.setItem(storageKey, JSON.stringify({ assignments, poolOrder, seatLabels }));
+        const savedCustomGuests = customGuests.map(({ id, name, color }) => ({ id, name, color }));
+        localStorage.setItem(storageKey, JSON.stringify({ assignments, poolOrder, seatLabels, customGuests: savedCustomGuests }));
       } catch (_) { /* Local preview or private mode may block storage; the page remains usable. */ }
     }
     function loadState() {
       try {
         const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
-        if (!saved || !saved.assignments) return;
+        if (!saved) return;
+        if (Array.isArray(saved.customGuests)) {
+          for (const item of saved.customGuests) {
+            if (!item || typeof item.id !== "string" || !/^custom-[a-zA-Z0-9-]+$/.test(item.id) || guestById.has(item.id)) continue;
+            const name = typeof item.name === "string" ? item.name.trim().slice(0, 24) : "";
+            const color = typeof item.color === "string" && /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : "#f5e1b8";
+            if (!name) continue;
+            const guest = { id: item.id, name, background: "", priority: 0, isCustom: true, color };
+            customGuests.push(guest);
+            guestById.set(guest.id, guest);
+          }
+        }
+        poolOrder = [...defaultPoolOrder, ...customGuests.map(guest => guest.id)];
+        if (!saved.assignments) return;
         const loadedAssignments = {};
         const loadedLabels = {};
         for (const table of tables) {
@@ -390,14 +437,14 @@
           table.seats = loadedLabels[table.id].map(label => ({ label }));
         }
         const validOrder = Array.isArray(saved.poolOrder) ? saved.poolOrder.filter(id => guestById.has(id)) : [];
-        poolOrder = [...new Set([...validOrder, ...guests.map(g => g.id)])];
+        poolOrder = [...new Set([...validOrder, ...allGuests().map(guest => guest.id)])];
         reconcilePool();
       } catch (_) { /* Ignore corrupted saved data and use the default arrangement. */ }
     }
     function reconcilePool() {
       const seated = new Set(tables.flatMap(table => assignments[table.id].filter(Boolean)));
       poolOrder = [...new Set(poolOrder.filter(id => guestById.has(id) && !seated.has(id)))];
-      for (const guest of guests) if (!seated.has(guest.id) && !poolOrder.includes(guest.id)) poolOrder.push(guest.id);
+      for (const guest of allGuests()) if (!seated.has(guest.id) && !poolOrder.includes(guest.id)) poolOrder.push(guest.id);
     }
     function setTableSeatCount(tableId, change) {
       const table = tables.find(item => item.id === tableId);
@@ -423,19 +470,23 @@
       reconcilePool();
       saveState();
       render();
-      announce(`${table.title}已调整为 ${table.seats.length} 席；共 ${guests.length} 位嘉宾`);
+      announce(`${table.title}已调整为 ${table.seats.length} 席；共 ${allGuests().length} 位嘉宾`);
     }
     function seatedCardMarkup(guest, seatLabel) {
       const visibleRole = ["主陪", "副陪"].includes(seatLabel) ? seatLabel : "";
-      return `<div class="guest-card ${priorityClass(guest.priority)}" draggable="true" data-guest-id="${guest.id}" title="双击撤走">
+      const nameClass = guest.isCustom ? " custom-card-label" : "";
+      const background = escapeHtml(guest.background || "");
+      return `<div class="guest-card ${guestClass(guest)}" ${customCardStyle(guest)} draggable="true" data-guest-id="${guest.id}" title="双击撤走">
         ${visibleRole ? `<span class="seat-role">${visibleRole}</span>` : ""}
-        <span class="guest-name">${guest.name}</span>
-        ${guest.background ? `<span class="guest-background" title="${guest.background}">${guest.background}</span>` : ""}
+        <span class="guest-name${nameClass}">${guestTextMarkup(guest)}</span>
+        ${background ? `<span class="guest-background" title="${background}">${background}</span>` : ""}
       </div>`;
     }
     function poolCardMarkup(guest) {
-      return `<div class="pool-card ${priorityClass(guest.priority)}" draggable="true" data-guest-id="${guest.id}" title="拖到座位安排">
-        <div class="pool-card-text"><div class="guest-name">${guest.name}</div>${guest.background ? `<div class="guest-background" title="${guest.background}">${guest.background}</div>` : ""}</div>
+      const nameClass = guest.isCustom ? " custom-card-label" : "";
+      const background = escapeHtml(guest.background || "");
+      return `<div class="pool-card ${guestClass(guest)}" ${customCardStyle(guest)} draggable="true" data-guest-id="${guest.id}" title="拖到座位安排">
+        <div class="pool-card-text"><div class="guest-name${nameClass}">${guestTextMarkup(guest)}</div>${background ? `<div class="guest-background" title="${background}">${background}</div>` : ""}</div>
       </div>`;
     }
     function pickerMarkup(tableId, index) {
@@ -443,7 +494,7 @@
       const available = poolOrder.map(id => guestById.get(id)).filter(guest => guest && !seated.has(guest.id));
       if (!available.length) return `<div class="seat-picker${tables.find(table => table.id === tableId).seats[index].x > 65 ? " picker-left" : ""}"><div class="picker-empty">目前没有待选嘉宾</div></div>`;
       const side = tables.find(table => table.id === tableId).seats[index].x > 65 ? " picker-left" : "";
-      return `<div class="seat-picker${side}" role="listbox" aria-label="选择未安排嘉宾"><div class="picker-title">选择嘉宾</div>${available.map(guest => `<button type="button" class="picker-option ${priorityClass(guest.priority)}" data-place-guest="${guest.id}" data-table-id="${tableId}" data-seat-index="${index}">${guest.name}</button>`).join("")}</div>`;
+      return `<div class="seat-picker${side}" role="listbox" aria-label="选择未安排嘉宾"><div class="picker-title">选择嘉宾</div>${available.map(guest => `<button type="button" class="picker-option ${guestClass(guest)}" ${customCardStyle(guest)} data-place-guest="${guest.id}" data-table-id="${tableId}" data-seat-index="${index}">${guestTextMarkup(guest)}</button>`).join("")}</div>`;
     }
     function renderTable(table) {
       const seatNodes = table.seats.map((seat, index) => {
@@ -477,15 +528,16 @@
     }
     function renderPool() {
       const query = document.getElementById("guest-search").value.trim().toLowerCase();
+      const all = allGuests();
       const seated = new Set(tables.flatMap(table => assignments[table.id].filter(Boolean)));
       const poolGuests = poolOrder.map(id => guestById.get(id)).filter(guest => guest && !seated.has(guest.id));
-      const visible = poolGuests.filter(guest => `${guest.name} ${guest.background} 优先级${guest.priority}`.toLowerCase().includes(query));
+      const visible = poolGuests.filter(guest => `${guest.name} ${guest.background} ${guest.isCustom ? "自定义名片" : `优先级${guest.priority}`}`.toLowerCase().includes(query));
       const grid = document.getElementById("pool-grid");
       grid.innerHTML = visible.length ? visible.map(guest => poolCardMarkup(guest)).join("") : `<div class="pool-empty">${poolGuests.length ? "没有匹配的嘉宾" : "全部嘉宾都已安排入座"}</div>`;
       document.getElementById("pool-count").textContent = `${poolGuests.length} 位`;
       document.getElementById("unassigned-count").textContent = poolGuests.length;
-      document.getElementById("assigned-count").textContent = guests.length - poolGuests.length;
-      document.getElementById("total-count").textContent = guests.length;
+      document.getElementById("assigned-count").textContent = all.length - poolGuests.length;
+      document.getElementById("total-count").textContent = all.length;
       document.getElementById("capacity-count").textContent = tables.reduce((sum, table) => sum + table.seats.length, 0);
     }
     function render() {
@@ -582,16 +634,16 @@
     });
     document.getElementById("clear-all").addEventListener("click", () => {
       assignments = Object.fromEntries(tables.map(table => [table.id, table.seats.map(() => null)]));
-      poolOrder = [...defaultPoolOrder];
+      poolOrder = allGuests().map(guest => guest.id);
       activeSeatKey = null;
       saveState();
       render();
-      announce(`已清空所有座位，${guests.length} 位嘉宾已移至备选区`);
+      announce(`已清空所有座位，${allGuests().length} 位嘉宾已移至备选区`);
     });
     document.getElementById("restore-default").addEventListener("click", () => {
       for (const table of tables) table.seats = structuredClone(defaultSeats[table.id]);
       assignments = structuredClone(defaultAssignments);
-      poolOrder = [...defaultPoolOrder];
+      poolOrder = allGuests().map(guest => guest.id);
       activeSeatKey = null;
       saveState();
       render();
@@ -599,6 +651,28 @@
     });
     document.getElementById("print-plan").addEventListener("click", () => window.print());
     document.getElementById("guest-search").addEventListener("input", renderPool);
+    document.getElementById("custom-card-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const textInput = document.getElementById("custom-card-text");
+      const text = textInput.value.trim().slice(0, 24);
+      if (!text) {
+        announce("请先填写名片文本");
+        textInput.focus();
+        return;
+      }
+      const color = document.getElementById("custom-card-color").value;
+      const uniquePart = window.crypto && typeof window.crypto.randomUUID === "function" ? window.crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      const guest = { id: `custom-${uniquePart}`, name: text, background: "", priority: 0, isCustom: true, color };
+      customGuests.push(guest);
+      guestById.set(guest.id, guest);
+      poolOrder.push(guest.id);
+      textInput.value = "";
+      document.getElementById("guest-search").value = "";
+      saveState();
+      render();
+      textInput.focus();
+      announce("自定义名片已加入待选区，可拖拽安排入座");
+    });
     loadState();
     render();
   </script>
