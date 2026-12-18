@@ -55,10 +55,13 @@
     .board { border-radius: 20px; background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,.65)); border: 1px solid #ece8e1; box-shadow: var(--shadow); padding: 18px 14px 14px; overflow: visible; }
     .tables-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(5px, 1.2vw, 18px); align-items: start; }
     .table-panel { min-width: 0; text-align: center; }
-    .table-heading { display: flex; align-items: baseline; justify-content: center; gap: 7px; margin: 0 0 2px; }
-    .table-heading h2 { margin: 0; font-size: clamp(15px, 1.6vw, 20px); letter-spacing: .1em; font-weight: 700; }
-    .table-heading .count { color: var(--muted); font-size: clamp(9px, .9vw, 12px); white-space: nowrap; }
-    .table-subheading { margin: 0 0 2px; color: #8a867e; font-size: clamp(9px, .95vw, 12px); white-space: nowrap; }
+    .table-heading { display: flex; align-items: center; justify-content: center; gap: clamp(3px, .55vw, 8px); margin: 0 0 3px; }
+    .table-heading h2 { margin: 0; font-size: clamp(14px, 1.6vw, 20px); letter-spacing: .08em; font-weight: 700; white-space: nowrap; }
+    .capacity-controls { display: inline-flex; align-items: center; gap: 3px; padding: 2px; border: 1px solid #e6dfd4; border-radius: 999px; background: rgba(255,255,255,.78); white-space: nowrap; }
+    .seat-count-btn { width: clamp(20px, 2vw, 26px); height: clamp(20px, 2vw, 26px); display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: #f1ece4; color: #67583f; font-size: 17px; line-height: 1; font-weight: 650; padding: 0; }
+    .seat-count-btn:hover:not(:disabled) { color: #fff; background: #8d7856; }
+    .seat-count-btn:disabled { cursor: not-allowed; opacity: .38; }
+    .seat-capacity { min-width: 31px; color: #726344; font-size: clamp(9px, .82vw, 11px); font-weight: 700; }
     .table-layout { position: relative; width: 100%; aspect-ratio: 1 / 1; margin: 0 auto; isolation: isolate; }
     .table-disc { position: absolute; z-index: -1; left: 50%; top: 50%; width: 58%; height: 58%; transform: translate(-50%, -50%); border-radius: 50%; border: 1.5px solid #d9d5cd; background: radial-gradient(circle at 42% 35%, #fff 0, #faf9f6 78%); box-shadow: inset 0 0 0 6px rgba(255,255,255,.48); display: flex; align-items: center; justify-content: center; flex-direction: column; }
     .disc-title { color: #9a7843; font-size: clamp(16px, 2vw, 26px); letter-spacing: .12em; font-weight: 650; }
@@ -146,10 +149,11 @@
       .app-shell { padding-right: 5px; padding-left: 5px; }
       .topbar { display: block; }
       .actions { justify-content: flex-start; margin-top: 10px; }
-      .table-heading { display: block; }
-      .table-heading h2 { font-size: 13px; }
-      .table-heading .count { display: block; font-size: 8px; }
-      .table-subheading { font-size: 8px; }
+      .table-heading { display: flex; flex-wrap: wrap; gap: 2px; }
+      .table-heading h2 { font-size: 12px; }
+      .capacity-controls { gap: 1px; padding: 1px; }
+      .seat-count-btn { width: 18px; height: 18px; font-size: 14px; }
+      .seat-capacity { min-width: 26px; font-size: 8px; }
       .tables-row { gap: 1px; }
       .guest-card, .empty-seat { width: clamp(43px, 13vw, 58px); min-height: 43px; }
       .guest-card, .empty-seat { height: auto; min-height: 0; aspect-ratio: 1 / 1; border-radius: 50%; }
@@ -200,13 +204,14 @@
       <span class="summary-pill">嘉宾 <strong id="total-count">35</strong> 位</span>
       <span class="summary-pill">已安排 <strong id="assigned-count">35</strong> 位</span>
       <span class="summary-pill">未安排 <strong id="unassigned-count">0</strong> 位</span>
+      <span class="summary-pill">总席位 <strong id="capacity-count">35</strong></span>
     </section>
 
     <section class="logic-strip" aria-label="座次优先级逻辑">
       <span class="logic-title">原排位逻辑</span>
       <span class="logic-item"><i class="priority-dot p1-dot"></i>优先级1：资历高 / 行业地位高 / 妈妈们 → 主桌</span>
-      <span class="logic-item"><i class="priority-dot p2-dot"></i>优先级2：公司老板们 → 右次桌（机构桌）</span>
-      <span class="logic-item"><i class="priority-dot p3-dot"></i>优先级3：经纪人 / 经纪总监 → 左次桌（工作室桌）</span>
+      <span class="logic-item"><i class="priority-dot p2-dot"></i>优先级2：公司老板们 → 右次桌</span>
+      <span class="logic-item"><i class="priority-dot p3-dot"></i>优先级3：经纪人 / 经纪总监 → 左次桌</span>
     </section>
 
     <section class="board" aria-label="午宴座位图">
@@ -271,7 +276,7 @@
 
     const tables = [
       {
-        id: "main", title: "主桌", subtitle: "12 位", zone: "main-zone", panelClass: "main-panel",
+        id: "main", title: "主桌", zone: "main-zone", panelClass: "main-panel",
         seats: [
           { label: "主陪", x: 38, y: 11, guestId: "suman" },
           { label: "副主席", x: 62, y: 11, guestId: "yu-xiaoxue" },
@@ -288,7 +293,7 @@
         ]
       },
       {
-        id: "left", title: "左次桌", subtitle: "工作室桌 · 12 位", zone: "left-zone", panelClass: "side-panel",
+        id: "left", title: "左次桌", zone: "left-zone", panelClass: "side-panel",
         seats: [
           { label: "左5", x: 14, y: 11, guestId: "ye-zi" },
           { label: "", x: 38, y: 11, guestId: "tian-hui" },
@@ -305,7 +310,7 @@
         ]
       },
       {
-        id: "right", title: "右次桌", subtitle: "机构桌 · 11 位", zone: "right-zone", panelClass: "side-panel",
+        id: "right", title: "右次桌", zone: "right-zone", panelClass: "side-panel",
         seats: [
           { label: "左5", x: 14, y: 11, guestId: "wang-di" },
           { label: "右5", x: 38, y: 11, guestId: "li-yan" },
@@ -323,9 +328,12 @@
     ];
 
     const guestById = new Map(guests.map(guest => [guest.id, guest]));
+    const defaultSeats = Object.fromEntries(tables.map(table => [table.id, structuredClone(table.seats)]));
     const defaultAssignments = Object.fromEntries(tables.map(table => [table.id, table.seats.map(seat => seat.guestId)]));
     const defaultPoolOrder = guests.map(guest => guest.id);
     const storageKey = "banquet-seating-plan-v1";
+    const MIN_TABLE_SEATS = 1;
+    const MAX_TABLE_SEATS = 15;
     let assignments = structuredClone(defaultAssignments);
     let poolOrder = [...defaultPoolOrder];
     let activeSeatKey = null;
@@ -348,17 +356,38 @@
       toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
     }
     function saveState() {
-      try { localStorage.setItem(storageKey, JSON.stringify({ assignments, poolOrder })); }
-      catch (_) { /* Local preview or private mode may block storage; the page remains usable. */ }
+      try {
+        const seatLabels = Object.fromEntries(tables.map(table => [table.id, table.seats.map(seat => seat.label || "")]));
+        localStorage.setItem(storageKey, JSON.stringify({ assignments, poolOrder, seatLabels }));
+      } catch (_) { /* Local preview or private mode may block storage; the page remains usable. */ }
     }
     function loadState() {
       try {
         const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
         if (!saved || !saved.assignments) return;
+        const loadedAssignments = {};
+        const loadedLabels = {};
         for (const table of tables) {
-          if (Array.isArray(saved.assignments[table.id]) && saved.assignments[table.id].length === table.seats.length) {
-            assignments[table.id] = saved.assignments[table.id].map(id => guestById.has(id) ? id : null);
-          }
+          const list = saved.assignments[table.id];
+          if (!Array.isArray(list) || list.length < MIN_TABLE_SEATS || list.length > MAX_TABLE_SEATS) return;
+          loadedAssignments[table.id] = list.map(id => guestById.has(id) ? id : null);
+          const savedLabels = saved.seatLabels && saved.seatLabels[table.id];
+          loadedLabels[table.id] = list.map((_, index) => {
+            if (Array.isArray(savedLabels) && typeof savedLabels[index] === "string") return savedLabels[index];
+            return defaultSeats[table.id][index]?.label || "";
+          });
+        }
+        const seen = new Set();
+        for (const table of tables) {
+          loadedAssignments[table.id] = loadedAssignments[table.id].map(id => {
+            if (!id || seen.has(id)) return null;
+            seen.add(id);
+            return id;
+          });
+        }
+        for (const table of tables) {
+          assignments[table.id] = loadedAssignments[table.id];
+          table.seats = loadedLabels[table.id].map(label => ({ label }));
         }
         const validOrder = Array.isArray(saved.poolOrder) ? saved.poolOrder.filter(id => guestById.has(id)) : [];
         poolOrder = [...new Set([...validOrder, ...guests.map(g => g.id)])];
@@ -369,6 +398,32 @@
       const seated = new Set(tables.flatMap(table => assignments[table.id].filter(Boolean)));
       poolOrder = [...new Set(poolOrder.filter(id => guestById.has(id) && !seated.has(id)))];
       for (const guest of guests) if (!seated.has(guest.id) && !poolOrder.includes(guest.id)) poolOrder.push(guest.id);
+    }
+    function setTableSeatCount(tableId, change) {
+      const table = tables.find(item => item.id === tableId);
+      if (!table || !Number.isInteger(change) || Math.abs(change) !== 1) return;
+      const current = table.seats.length;
+      if (change > 0) {
+        if (current >= MAX_TABLE_SEATS) return;
+        table.seats.push({ label: "" });
+        assignments[tableId].push(null);
+      } else {
+        if (current <= MIN_TABLE_SEATS) return;
+        let index = assignments[tableId].lastIndexOf(null);
+        if (index < 0) index = current - 1;
+        const removedGuestId = assignments[tableId][index];
+        table.seats.splice(index, 1);
+        assignments[tableId].splice(index, 1);
+        if (removedGuestId) {
+          poolOrder = poolOrder.filter(id => id !== removedGuestId);
+          poolOrder.push(removedGuestId);
+        }
+      }
+      activeSeatKey = null;
+      reconcilePool();
+      saveState();
+      render();
+      announce(`${table.title}已调整为 ${table.seats.length} 席；共 ${guests.length} 位嘉宾`);
     }
     function seatedCardMarkup(guest, seatLabel) {
       const visibleRole = ["主陪", "副陪"].includes(seatLabel) ? seatLabel : "";
@@ -391,7 +446,6 @@
       return `<div class="seat-picker${side}" role="listbox" aria-label="选择未安排嘉宾"><div class="picker-title">选择嘉宾</div>${available.map(guest => `<button type="button" class="picker-option ${priorityClass(guest.priority)}" data-place-guest="${guest.id}" data-table-id="${tableId}" data-seat-index="${index}">${guest.name}</button>`).join("")}</div>`;
     }
     function renderTable(table) {
-      const assignedCount = assignments[table.id].filter(Boolean).length;
       const seatNodes = table.seats.map((seat, index) => {
         const angle = -90 + (index * 360 / table.seats.length);
         const radians = angle * Math.PI / 180;
@@ -405,9 +459,16 @@
         const seatContent = guest ? seatedCardMarkup(guest, seat.label) : `<button class="empty-seat" type="button" aria-label="${table.title}${visibleRole ? ` ${visibleRole}` : ""}：点击加号选择嘉宾" data-empty-seat="${seatKey}"><span class="empty-mark">＋</span>${visibleRole ? `<span class="seat-role">${visibleRole}</span>` : ""}</button>${activeSeatKey === seatKey ? pickerMarkup(table.id, index) : ""}`;
         return `<div class="seat-slot${activeSeatKey === seatKey ? " is-picker-open" : ""}" data-seat="${seatKey}" style="left:${x}%;top:${y}%">${seatContent}</div>`;
       }).join("");
+      const capacity = table.seats.length;
       return `<section class="table-panel ${table.panelClass}" aria-label="${table.title}座位">
-        <div class="table-heading"><h2>${table.title}</h2><span class="count">${assignedCount} / ${table.seats.length}</span></div>
-        <p class="table-subheading">${table.subtitle}</p>
+        <div class="table-heading">
+          <h2>${table.title}</h2>
+          <div class="capacity-controls" aria-label="调整${table.title}席位数">
+            <button class="seat-count-btn" type="button" data-seat-adjust="-1" data-table-id="${table.id}" aria-label="${table.title}减一席" ${capacity <= MIN_TABLE_SEATS ? "disabled" : ""}>−</button>
+            <span class="seat-capacity" aria-live="polite">${capacity}席</span>
+            <button class="seat-count-btn" type="button" data-seat-adjust="1" data-table-id="${table.id}" aria-label="${table.title}加一席" ${capacity >= MAX_TABLE_SEATS ? "disabled" : ""}>＋</button>
+          </div>
+        </div>
         <div class="table-layout" data-table="${table.id}">
           <div class="table-disc"><span class="disc-title">${table.title}</span><span class="disc-subtitle">${table.seats.length} 位</span></div>
           ${seatNodes}
@@ -425,6 +486,7 @@
       document.getElementById("unassigned-count").textContent = poolGuests.length;
       document.getElementById("assigned-count").textContent = guests.length - poolGuests.length;
       document.getElementById("total-count").textContent = guests.length;
+      document.getElementById("capacity-count").textContent = tables.reduce((sum, table) => sum + table.seats.length, 0);
     }
     function render() {
       for (const table of tables) document.getElementById(table.zone).innerHTML = renderTable(table);
@@ -492,6 +554,11 @@
       announce(`${guestById.get(guestId).name}已撤回备选区`);
     }
     document.addEventListener("click", event => {
+      const seatAdjust = event.target.closest("[data-seat-adjust]");
+      if (seatAdjust) {
+        setTableSeatCount(seatAdjust.dataset.tableId, Number(seatAdjust.dataset.seatAdjust));
+        return;
+      }
       const pickerOption = event.target.closest("[data-place-guest]");
       if (pickerOption) {
         moveGuest(pickerOption.dataset.placeGuest, pickerOption.dataset.tableId, Number(pickerOption.dataset.seatIndex));
@@ -522,6 +589,7 @@
       announce(`已清空所有座位，${guests.length} 位嘉宾已移至备选区`);
     });
     document.getElementById("restore-default").addEventListener("click", () => {
+      for (const table of tables) table.seats = structuredClone(defaultSeats[table.id]);
       assignments = structuredClone(defaultAssignments);
       poolOrder = [...defaultPoolOrder];
       activeSeatKey = null;
