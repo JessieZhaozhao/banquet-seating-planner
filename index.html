@@ -116,9 +116,11 @@
     .guest-name.custom-card-label { font-size: clamp(8px, .88vw, 12px); line-height: 1.12; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
     .pool-grid {  display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 9px 6px; min-height: 44px; border-radius: 10px; transition: .16s ease; justify-items: center; }
     .pool-grid.is-over { background: #f1ece4; box-shadow: inset 0 0 0 2px #d5c4a6; }
-    .pool-card { width: clamp(76px, 7.4vw, 94px); aspect-ratio: 1 / 1; min-width: 0; position: relative; border: 1px solid; border-radius: 50%; padding: 9px 7px; text-align: center; cursor: grab; user-select: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: .16s ease; }
+    .pool-card { width: clamp(76px, 7.4vw, 94px); aspect-ratio: 1 / 1; min-width: 0; position: relative; border: 1px solid; border-radius: 50%; padding: 13px 7px 8px; text-align: center; cursor: grab; user-select: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: .16s ease; }
     .pool-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(70,60,44,.1); }
     .pool-card.is-dragging { opacity: .4; }
+    .pool-delete-btn { position: absolute; z-index: 2; top: 3px; right: 3px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid rgba(107,82,66,.18); border-radius: 50%; background: rgba(255,255,255,.92); color: #806f62; font-size: 14px; line-height: 1; font-weight: 700; cursor: pointer; }
+    .pool-delete-btn:hover, .pool-delete-btn:focus-visible { border-color: #b36c61; background: #b85e55; color: #fff; outline: none; }
     .pool-card .guest-name { font-size: clamp(11px, 1vw, 13px); }
     .pool-card .guest-background { width: 100%; font-size: 9px; }
     .pool-card-text { min-width: 0; width: 100%; }
@@ -344,6 +346,7 @@
     ];
 
     const customGuests = [];
+    const removedGuestIds = new Set();
     const guestById = new Map(guests.map(guest => [guest.id, guest]));
     const defaultSeats = Object.fromEntries(tables.map(table => [table.id, structuredClone(table.seats)]));
     const defaultAssignments = Object.fromEntries(tables.map(table => [table.id, table.seats.map(seat => seat.guestId)]));
@@ -358,7 +361,7 @@
     let toastTimer = null;
 
     function priorityClass(priority) { return `priority-${priority}`; }
-    function allGuests() { return [...guests, ...customGuests]; }
+    function allGuests() { return [...guests, ...customGuests].filter(guest => !removedGuestIds.has(guest.id)); }
     function guestClass(guest) { return guest.isCustom ? "custom-card" : priorityClass(guest.priority); }
     function escapeHtml(value) {
       return String(value).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[character]);
@@ -392,7 +395,7 @@
       try {
         const seatLabels = Object.fromEntries(tables.map(table => [table.id, table.seats.map(seat => seat.label || "")]));
         const savedCustomGuests = customGuests.map(({ id, name, color }) => ({ id, name, color }));
-        localStorage.setItem(storageKey, JSON.stringify({ assignments, poolOrder, seatLabels, customGuests: savedCustomGuests }));
+        localStorage.setItem(storageKey, JSON.stringify({ assignments, poolOrder, seatLabels, customGuests: savedCustomGuests, removedGuestIds: [...removedGuestIds] }));
       } catch (_) { /* Local preview or private mode may block storage; the page remains usable. */ }
     }
     function loadState() {
@@ -410,14 +413,19 @@
             guestById.set(guest.id, guest);
           }
         }
-        poolOrder = [...defaultPoolOrder, ...customGuests.map(guest => guest.id)];
+        if (Array.isArray(saved.removedGuestIds)) {
+          for (const id of saved.removedGuestIds) {
+            if (typeof id === "string" && guestById.has(id)) removedGuestIds.add(id);
+          }
+        }
+        poolOrder = [...defaultPoolOrder, ...customGuests.map(guest => guest.id)].filter(id => !removedGuestIds.has(id));
         if (!saved.assignments) return;
         const loadedAssignments = {};
         const loadedLabels = {};
         for (const table of tables) {
           const list = saved.assignments[table.id];
           if (!Array.isArray(list) || list.length < MIN_TABLE_SEATS || list.length > MAX_TABLE_SEATS) return;
-          loadedAssignments[table.id] = list.map(id => guestById.has(id) ? id : null);
+          loadedAssignments[table.id] = list.map(id => guestById.has(id) && !removedGuestIds.has(id) ? id : null);
           const savedLabels = saved.seatLabels && saved.seatLabels[table.id];
           loadedLabels[table.id] = list.map((_, index) => {
             if (Array.isArray(savedLabels) && typeof savedLabels[index] === "string") return savedLabels[index];
@@ -436,15 +444,32 @@
           assignments[table.id] = loadedAssignments[table.id];
           table.seats = loadedLabels[table.id].map(label => ({ label }));
         }
-        const validOrder = Array.isArray(saved.poolOrder) ? saved.poolOrder.filter(id => guestById.has(id)) : [];
+        const validOrder = Array.isArray(saved.poolOrder) ? saved.poolOrder.filter(id => guestById.has(id) && !removedGuestIds.has(id)) : [];
         poolOrder = [...new Set([...validOrder, ...allGuests().map(guest => guest.id)])];
         reconcilePool();
       } catch (_) { /* Ignore corrupted saved data and use the default arrangement. */ }
     }
     function reconcilePool() {
+      const activeIds = new Set(allGuests().map(guest => guest.id));
       const seated = new Set(tables.flatMap(table => assignments[table.id].filter(Boolean)));
-      poolOrder = [...new Set(poolOrder.filter(id => guestById.has(id) && !seated.has(id)))];
+      poolOrder = [...new Set(poolOrder.filter(id => activeIds.has(id) && !seated.has(id)))];
       for (const guest of allGuests()) if (!seated.has(guest.id) && !poolOrder.includes(guest.id)) poolOrder.push(guest.id);
+    }
+    function deletePoolGuest(guestId) {
+      const guest = guestById.get(guestId);
+      if (!guest || removedGuestIds.has(guestId) || assignedSeat(guestId)) return;
+      if (guest.isCustom) {
+        const customIndex = customGuests.findIndex(item => item.id === guestId);
+        if (customIndex !== -1) customGuests.splice(customIndex, 1);
+        guestById.delete(guestId);
+      } else {
+        removedGuestIds.add(guestId);
+      }
+      poolOrder = poolOrder.filter(id => id !== guestId);
+      activeSeatKey = null;
+      saveState();
+      render();
+      announce(`${guest.name}名片已删除`);
     }
     function setTableSeatCount(tableId, change) {
       const table = tables.find(item => item.id === tableId);
@@ -486,6 +511,7 @@
       const nameClass = guest.isCustom ? " custom-card-label" : "";
       const background = escapeHtml(guest.background || "");
       return `<div class="pool-card ${guestClass(guest)}" ${customCardStyle(guest)} draggable="true" data-guest-id="${guest.id}" title="拖到座位安排">
+        <button class="pool-delete-btn" type="button" draggable="false" data-delete-guest="${guest.id}" aria-label="删除${escapeHtml(guest.name)}名片" title="删除名片">×</button>
         <div class="pool-card-text"><div class="guest-name${nameClass}">${guestTextMarkup(guest)}</div>${background ? `<div class="guest-background" title="${background}">${background}</div>` : ""}</div>
       </div>`;
     }
@@ -606,6 +632,13 @@
       announce(`${guestById.get(guestId).name}已撤回备选区`);
     }
     document.addEventListener("click", event => {
+      const deleteButton = event.target.closest("[data-delete-guest]");
+      if (deleteButton) {
+        event.preventDefault();
+        event.stopPropagation();
+        deletePoolGuest(deleteButton.dataset.deleteGuest);
+        return;
+      }
       const seatAdjust = event.target.closest("[data-seat-adjust]");
       if (seatAdjust) {
         setTableSeatCount(seatAdjust.dataset.tableId, Number(seatAdjust.dataset.seatAdjust));
@@ -643,6 +676,7 @@
     document.getElementById("restore-default").addEventListener("click", () => {
       for (const table of tables) table.seats = structuredClone(defaultSeats[table.id]);
       assignments = structuredClone(defaultAssignments);
+      removedGuestIds.clear();
       poolOrder = allGuests().map(guest => guest.id);
       activeSeatKey = null;
       saveState();
